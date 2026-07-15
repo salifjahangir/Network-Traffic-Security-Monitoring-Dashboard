@@ -15,6 +15,17 @@ st.set_page_config(
     layout="wide"
 )
 
+st.sidebar.title("About")
+st.sidebar.markdown(
+    """
+    A network security monitoring tool that analyzes PCAP files,
+    identifies suspicious traffic patterns, and presents security
+    findings through an interactive dashboard.
+    """
+)
+st.sidebar.write("© Developed by Salif Jahangir")
+st.sidebar.link_button("GitHub", "https://github.com/salifjahangir")
+
 st.title("Network Traffic Security Monitoring Dashboard")
 
 st.write(
@@ -67,7 +78,7 @@ if uploaded_file is not None:
     col3.metric("High Severity", high_alerts)
     col4.metric("Unique Hosts", len(unique_hosts))
 
-
+    st.divider()
 
     if all_alerts:
         alerts_df = pd.DataFrame(all_alerts)
@@ -75,31 +86,50 @@ if uploaded_file is not None:
         st.subheader("Security Alerts")
         st.dataframe(alerts_df, use_container_width=True) 
 
-        # Bar chart for Alert types
-        st.subheader("Alerts by type")
-        alert_counts = alerts_df["alert_type"].value_counts()
-        st.bar_chart(alert_counts)
+        st.divider()
 
-        # Bar chart for Alert-generating source IPs
-        st.subheader("Top Alert-Generating Source IPs")
-        source_counts = alerts_df["source_ip"].value_counts()
-        st.bar_chart(source_counts)
+        left_col, right_col = st.columns(2)
 
+        with left_col:
+            # Bar chart for Alert types
+            st.subheader("Alerts by type")
+            alert_counts = alerts_df["alert_type"].value_counts()
+
+            alert_chart = px.bar(
+                x=alert_counts.index,
+                y=alert_counts.values,
+                color=alert_counts.index,
+                labels={
+                    "x": "Alert Type",
+                    "y": "Number of Alerts"
+                }
+            )
+            st.plotly_chart(alert_chart, use_container_width=True)
+
+        with right_col:
+            # Bar chart for Alert-generating source IPs
+            st.subheader("Top Alert-Generating Source IPs")
+            source_counts = alerts_df["source_ip"].value_counts()
+            st.bar_chart(source_counts)
+
+        st.divider()
 
     else:
         st.info("No security alerts were generated.")
 
-    # Donut Chart for Protocol Distribution 
-    st.subheader("Protcol Distribution")
-    protocol_counts = packet_df["protocol"].value_counts()
-    protocol_chart = px.pie(values=protocol_counts.values, names=protocol_counts.index, hole=0.4)
-    st.plotly_chart(protocol_chart, use_container_width=True)
+    left_col, right_col = st.columns(2)
+    with left_col:
+        # Donut Chart for Protocol Distribution 
+        st.subheader("Protcol Distribution")
 
-    # Line Chart to represent network traffic over time
-    st.subheader("Network Traffic Over Time")
+        protocol_counts = packet_df["protocol"].value_counts()
+        protocol_chart = px.pie(values=protocol_counts.values, names=protocol_counts.index, hole=0.4)
+        st.plotly_chart(protocol_chart, use_container_width=True)
 
-    packet_df["datetime"] = pd.to_datetime(packet_df["timestamp"], unit='s')
+    with right_col:
+        # Line Chart to represent network traffic over time
+        st.subheader("Network Traffic Over Time")
 
-    traffic_over_time = packet_df.set_index("datetime").resample("1s").size()
-
-    st.line_chart(traffic_over_time)
+        packet_df["datetime"] = pd.to_datetime(packet_df["timestamp"], unit='s')
+        traffic_over_time = packet_df.set_index("datetime").resample("1s").size()
+        st.line_chart(traffic_over_time)
