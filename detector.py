@@ -84,14 +84,14 @@ def detect_abnormal_icmp(packet_data, threshold=100):
 
             icmp_activity[key] += 1
 
-        for (source_ip, destination_ip), icmp_packets in icmp_activity.items():
-            if icmp_packets > threshold:
-                alerts.append({
-                    "alert_type": "Potential ICMP Flood/Abnormality",
-                    "severity": "Medium",
-                    "source_ip": source_ip,
-                    "destination_ip": destination_ip,
-                    "packet_count": icmp_packets
+    for (source_ip, destination_ip), icmp_packets in icmp_activity.items():
+        if icmp_packets > threshold:
+            alerts.append({
+                "alert_type": "Potential ICMP Flood/Abnormality",
+                "severity": "Medium",
+                "source_ip": source_ip,
+                "destination_ip": destination_ip,
+                "packet_count": icmp_packets
             })
 
     return alerts

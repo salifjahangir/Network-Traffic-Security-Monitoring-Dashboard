@@ -118,6 +118,7 @@ if uploaded_file is not None:
         st.info("No security alerts were generated.")
 
     left_col, right_col = st.columns(2)
+
     with left_col:
         # Donut Chart for Protocol Distribution 
         st.subheader("Protcol Distribution")
@@ -130,6 +131,43 @@ if uploaded_file is not None:
         # Line Chart to represent network traffic over time
         st.subheader("Network Traffic Over Time")
 
-        packet_df["datetime"] = pd.to_datetime(packet_df["timestamp"], unit='s')
-        traffic_over_time = packet_df.set_index("datetime").resample("1s").size()
-        st.line_chart(traffic_over_time)
+        # Convert timestamps to datetime
+        packet_df["datetime"] = pd.to_datetime(packet_df["timestamp"], unit="s")
+
+        # Calculate the largest gap between consecutive packets
+        largest_gap = packet_df["datetime"].sort_values().diff().max()
+
+        # If a gap larger than 60 seconds exists, don't display the chart
+        if largest_gap > pd.Timedelta(minutes=5):
+
+            st.warning(
+                "This PCAP contains multiple capture sessions separated by large "
+                "time gaps. The traffic-over-time chart has been omitted because "
+                "it would not accurately represent continuous network activity."
+            )
+
+        else:
+            traffic_over_time = (
+                packet_df
+                .set_index("datetime")
+                .resample("1s")
+                .size()
+            )
+            st.line_chart(traffic_over_time)
+    
+    # Horizontal Bar Chart for Top Traffic Generating IPs
+    st.header("Top Talkers")
+    top_talkers = (packet_df["source_ip"].value_counts().head(10))
+
+    top_talk_chart = px.bar(top_talkers, orientation='h',
+                            title="Top 10 Source IP Addresses")
+    
+    top_talk_chart.update_layout(
+    yaxis_title="Source IP Address",
+    xaxis_title="Packet Count"
+    )
+
+    top_talk_chart.update_layout(
+        yaxis={"categoryorder": "total ascending"}
+    )
+    st.plotly_chart(top_talk_chart, use_container_width=True)
