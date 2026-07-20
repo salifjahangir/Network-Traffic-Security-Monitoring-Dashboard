@@ -53,6 +53,7 @@ The Streamlit dashboard provides:
 - Protocol distribution
 - Network traffic over time
 - Detailed security alert table
+- Top Traffic Generating IPs
 
 ## Project Architecture
 
